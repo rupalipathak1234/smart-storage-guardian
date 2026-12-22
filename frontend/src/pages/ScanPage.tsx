@@ -7,8 +7,8 @@ import {
   Square,
   XCircle,
 } from "lucide-react";
-import { useEffect, useState } from "react";
-import type { StorageGuardianClient } from "@/api/desktopClient";
+import { useState } from "react";
+import type { useScan } from "@/hooks/useScan";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -16,16 +16,10 @@ import { DemoBanner } from "@/components/ui/DemoBanner";
 import { Dialog } from "@/components/ui/Dialog";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { formatBytes, formatNumber } from "@/utils/format";
-import type {
-  LiveScanState,
-  SampleFolderOption,
-  ScanProgressUpdate,
-  ScanSessionSummary,
-} from "@/types/storage";
+import type { LiveScanState } from "@/types/storage";
 
 interface ScanPageProps {
-  client: StorageGuardianClient;
-  onScanRecorded: (session: ScanSessionSummary) => void;
+  scan: ReturnType<typeof useScan>;
 }
 
 const STATE_BADGE_TONE: Record<LiveScanState, BadgeTone> = {
@@ -36,53 +30,12 @@ const STATE_BADGE_TONE: Record<LiveScanState, BadgeTone> = {
   failed: "danger",
 };
 
-export function ScanPage({ client, onScanRecorded }: ScanPageProps) {
-  const [sampleFolders, setSampleFolders] = useState<SampleFolderOption[]>([]);
-  const [selectedDirectory, setSelectedDirectory] = useState<string>("");
+export function ScanPage({ scan }: ScanPageProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [simulateFailure, setSimulateFailure] = useState(false);
-
-  const [progress, setProgress] = useState<ScanProgressUpdate>({
-    state: "idle",
-    rootPath: "",
-    percent: 0,
-    filesScanned: 0,
-    foldersScanned: 0,
-    bytesScanned: 0,
-    currentPath: null,
-    message: "Select a sample directory and click Start Scan to test the Phase 7B mock flow.",
-    logs: [],
-  });
-
-  useEffect(() => {
-    void client.getSampleDirectoryChoices().then((choices) => {
-      setSampleFolders(choices);
-      if (choices.length > 0) {
-        setSelectedDirectory((prev) => prev || choices[0].path);
-      }
-    });
-  }, [client]);
-
-  const isRunning = progress.state === "running";
-
-  const handleStartScan = async () => {
-    if (!selectedDirectory.trim() || isRunning) {
-      return;
-    }
-    const result = await client.runScan({
-      rootPath: selectedDirectory,
-      simulateFailure,
-      onProgress: (update) => setProgress(update),
-    });
-    onScanRecorded(result);
-  };
-
-  const handleCancelScan = async () => {
-    if (!isRunning) {
-      return;
-    }
-    await client.cancelActiveScan();
-  };
+  const {
+    sampleFolders, selectedDirectory, setSelectedDirectory, simulateFailure,
+    setSimulateFailure, progress, isRunning, handleStartScan, handleCancelScan,
+  } = scan;
 
   const progressTone =
     progress.state === "completed"

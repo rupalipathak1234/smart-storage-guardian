@@ -23,6 +23,7 @@ export class MockStorageGuardianClient implements StorageGuardianClient {
   private sessions: ScanSessionSummary[] = [...SAMPLE_SESSIONS];
   private settings: RecommendationThresholdSettings = { ...DEFAULT_THRESHOLD_SETTINGS };
   private cancelRequested = false;
+  private running = false;
   private activeTimer: number | null = null;
   private activeFinish: ((outcome: "cancelled" | "done") => void) | null = null;
 
@@ -43,7 +44,17 @@ export class MockStorageGuardianClient implements StorageGuardianClient {
   }
 
   async runScan(options: RunScanOptions): Promise<ScanSessionSummary> {
+    if (this.running) throw new Error("A simulated scan is already running.");
+    this.running = true;
     this.cancelRequested = false;
+    try {
+      return await this.simulateScan(options);
+    } finally {
+      this.running = false;
+    }
+  }
+
+  private async simulateScan(options: RunScanOptions): Promise<ScanSessionSummary> {
     const trimmedRoot = options.rootPath.trim();
     if (!trimmedRoot) {
       throw new Error("A directory path must be selected before starting a scan.");
@@ -190,6 +201,7 @@ export class MockStorageGuardianClient implements StorageGuardianClient {
   }
 
   async cancelActiveScan(): Promise<void> {
+    if (!this.running || this.cancelRequested) return;
     this.cancelRequested = true;
     if (this.activeTimer !== null) {
       window.clearTimeout(this.activeTimer);
@@ -214,6 +226,7 @@ export class MockStorageGuardianClient implements StorageGuardianClient {
   }
 
   private waitStep(ms: number): Promise<"cancelled" | "done"> {
+    if (this.cancelRequested) return Promise.resolve("cancelled");
     return new Promise((resolve) => {
       this.activeFinish = resolve;
       this.activeTimer = window.setTimeout(() => {

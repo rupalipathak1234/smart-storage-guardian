@@ -5,6 +5,7 @@ import { DemoBanner } from "@/components/ui/DemoBanner";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopHeader } from "@/components/layout/TopHeader";
 import { SAMPLE_SESSIONS } from "@/data/sampleData";
+import { useScan } from "@/hooks/useScan";
 import { AnalyticsPage } from "@/pages/AnalyticsPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { DuplicatesPage } from "@/pages/DuplicatesPage";
@@ -57,6 +58,8 @@ export function App() {
     }
   };
 
+  const scan = useScan(desktopClient, handleScanRecorded);
+
   const handleSelectSession = (sessionId: number) => {
     const session = sessions.find((item) => item.session_id === sessionId);
     if (session?.status !== "completed") return;
@@ -102,7 +105,7 @@ export function App() {
               />
             ) : null}
             {activePage === "scan" ? (
-              <ScanPage client={desktopClient} onScanRecorded={handleScanRecorded} />
+              <ScanPage scan={scan} />
             ) : null}
             {activePage === "analytics" && snapshot ? <AnalyticsPage snapshot={snapshot} /> : null}
             {activePage === "large-files" && snapshot ? <LargeFilesPage snapshot={snapshot} /> : null}
