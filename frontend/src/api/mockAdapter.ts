@@ -1,4 +1,4 @@
-import type { RunScanOptions, StorageGuardianClient } from "@/api/desktopClient";
+import type { RunScanOptions, SessionSnapshot, StorageGuardianClient } from "@/api/desktopClient";
 import {
   DEFAULT_THRESHOLD_SETTINGS,
   SAMPLE_FOLDER_OPTIONS,
@@ -10,7 +10,6 @@ import type {
   SampleFolderOption,
   ScanProgressUpdate,
   ScanSessionSummary,
-  SessionSnapshotData,
 } from "@/types/storage";
 
 /**
@@ -35,12 +34,12 @@ export class MockStorageGuardianClient implements StorageGuardianClient {
     return [...this.sessions];
   }
 
-  async getSessionSnapshot(sessionId: number): Promise<SessionSnapshotData> {
-    const existing = SAMPLE_SNAPSHOTS[sessionId];
-    if (existing) {
-      return existing;
-    }
-    return SAMPLE_SNAPSHOTS[104];
+  async getSessionSnapshot(sessionId: number): Promise<SessionSnapshot | null> {
+    const session = this.sessions.find((item) => item.session_id === sessionId);
+    if (session?.status !== "completed") return null;
+
+    // Simulations record a summary only. Only the original fixtures have analysis.
+    return { session, details: SAMPLE_SNAPSHOTS[sessionId] ?? null };
   }
 
   async runScan(options: RunScanOptions): Promise<ScanSessionSummary> {

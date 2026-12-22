@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import type { SessionSnapshot } from "@/api/desktopClient";
 import { desktopClient } from "@/api/mockAdapter";
+import { DemoBanner } from "@/components/ui/DemoBanner";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopHeader } from "@/components/layout/TopHeader";
-import { SAMPLE_SESSIONS, SAMPLE_SNAPSHOTS } from "@/data/sampleData";
+import { SAMPLE_SESSIONS } from "@/data/sampleData";
 import { AnalyticsPage } from "@/pages/AnalyticsPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { DuplicatesPage } from "@/pages/DuplicatesPage";
@@ -11,13 +13,17 @@ import { RecommendationsPage } from "@/pages/RecommendationsPage";
 import { ScanHistoryPage } from "@/pages/ScanHistoryPage";
 import { ScanPage } from "@/pages/ScanPage";
 import { SettingsPage } from "@/pages/SettingsPage";
-import type { PageId, ScanSessionSummary, SessionSnapshotData } from "@/types/storage";
+import type { PageId, ScanSessionSummary } from "@/types/storage";
 
 export function App() {
   const [activePage, setActivePage] = useState<PageId>("dashboard");
   const [sessions, setSessions] = useState<ScanSessionSummary[]>(SAMPLE_SESSIONS);
-  const [activeSessionId, setActiveSessionId] = useState<number>(104);
-  const [snapshot, setSnapshot] = useState<SessionSnapshotData>(SAMPLE_SNAPSHOTS[104]);
+  const [activeSession, setActiveSession] = useState(SAMPLE_SESSIONS[0]);
+  const activeSessionId = activeSession.session_id;
+  const [result, setResult] = useState<SessionSnapshot | null>();
+  const loaded = result && result.session.session_id !== activeSessionId ? null : result;
+  const snapshot = loaded?.details;
+  const needsDetails = ["analytics", "large-files", "duplicates", "recommendations"].includes(activePage);
 
   useEffect(() => {
     let mounted = true;
@@ -29,22 +35,32 @@ export function App() {
         return;
       }
       setSessions(sessionList);
-      setSnapshot(loadedSnapshot);
+      setResult(loadedSnapshot);
+    }).catch(() => {
+      if (mounted) setResult(null);
     });
     return () => {
       mounted = false;
     };
   }, [activeSessionId]);
 
+  const selectSession = (session: ScanSessionSummary) => {
+    if (session.session_id === activeSessionId) return;
+    setResult(undefined);
+    setActiveSession(session);
+  };
+
   const handleScanRecorded = (session: ScanSessionSummary) => {
     setSessions((prev) => [session, ...prev]);
     if (session.status === "completed") {
-      setActiveSessionId(session.session_id);
+      selectSession(session);
     }
   };
 
   const handleSelectSession = (sessionId: number) => {
-    setActiveSessionId(sessionId);
+    const session = sessions.find((item) => item.session_id === sessionId);
+    if (session?.status !== "completed") return;
+    selectSession(session);
     setActivePage("dashboard");
   };
 
@@ -53,23 +69,34 @@ export function App() {
       <Sidebar
         activePage={activePage}
         onNavigate={setActivePage}
-        recommendationCount={snapshot.recommendations.recommendation_count}
-        duplicateGroupCount={snapshot.duplicates.duplicate_group_count}
+        recommendationCount={snapshot?.recommendations.recommendation_count ?? 0}
+        duplicateGroupCount={snapshot?.duplicates.duplicate_group_count ?? 0}
       />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <TopHeader
           activePage={activePage}
-          activeSession={snapshot.session}
+          activeSession={activeSession}
           isDemoMode={desktopClient.isDemoMode}
           onNavigateToScan={() => setActivePage("scan")}
         />
 
         <main className="flex-1 overflow-y-auto p-5">
           <div className="mx-auto max-w-7xl">
-            {activePage === "dashboard" ? (
+            {(needsDetails && !snapshot) || (activePage === "dashboard" && !loaded) ? (
+              <DemoBanner
+                detail={
+                  loaded === undefined
+                    ? "Loading snapshot…"
+                    : loaded === null
+                      ? `Snapshot #${activeSessionId} is unavailable.`
+                      : `Detailed results are unavailable for simulated scan #${activeSessionId}. See Dashboard for the scan summary.`
+                }
+              />
+            ) : null}
+            {activePage === "dashboard" && loaded ? (
               <DashboardPage
-                snapshot={snapshot}
+                snapshot={loaded}
                 recentSessions={sessions}
                 onNavigate={setActivePage}
               />
@@ -77,10 +104,10 @@ export function App() {
             {activePage === "scan" ? (
               <ScanPage client={desktopClient} onScanRecorded={handleScanRecorded} />
             ) : null}
-            {activePage === "analytics" ? <AnalyticsPage snapshot={snapshot} /> : null}
-            {activePage === "large-files" ? <LargeFilesPage snapshot={snapshot} /> : null}
-            {activePage === "duplicates" ? <DuplicatesPage snapshot={snapshot} /> : null}
-            {activePage === "recommendations" ? <RecommendationsPage snapshot={snapshot} /> : null}
+            {activePage === "analytics" && snapshot ? <AnalyticsPage snapshot={snapshot} /> : null}
+            {activePage === "large-files" && snapshot ? <LargeFilesPage snapshot={snapshot} /> : null}
+            {activePage === "duplicates" && snapshot ? <DuplicatesPage snapshot={snapshot} /> : null}
+            {activePage === "recommendations" && snapshot ? <RecommendationsPage snapshot={snapshot} /> : null}
             {activePage === "history" ? (
               <ScanHistoryPage
                 sessions={sessions}

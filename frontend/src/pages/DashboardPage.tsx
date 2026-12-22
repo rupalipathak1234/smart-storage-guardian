@@ -6,6 +6,7 @@ import {
   HardDrive,
   Lightbulb,
 } from "lucide-react";
+import type { SessionSnapshot } from "@/api/desktopClient";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -28,7 +29,7 @@ import {
 import type { PageId, ScanSessionSummary, SessionSnapshotData } from "@/types/storage";
 
 interface DashboardPageProps {
-  snapshot: SessionSnapshotData;
+  snapshot: SessionSnapshot;
   recentSessions: ScanSessionSummary[];
   onNavigate: (page: PageId) => void;
 }
@@ -47,7 +48,7 @@ function statusBadgeTone(status: ScanSessionSummary["status"]): BadgeTone {
 }
 
 export function DashboardPage({ snapshot, recentSessions, onNavigate }: DashboardPageProps) {
-  const { session, categories, largestFiles, duplicates, recommendations } = snapshot;
+  const { session, details } = snapshot;
 
   return (
     <div className="space-y-4">
@@ -120,8 +121,9 @@ export function DashboardPage({ snapshot, recentSessions, onNavigate }: Dashboar
                 </span>
               </div>
               <p className="mt-1.5 text-[11px] text-slate-400">
-                {formatBytes(recommendations.confirmed_duplicate_recoverable_bytes)} potential dup
-                savings
+                {details
+                  ? `${formatBytes(details.recommendations.confirmed_duplicate_recoverable_bytes)} potential dup savings`
+                  : "Duplicate savings unavailable"}
               </p>
             </div>
             <CopyCheck className="h-4 w-4 text-emerald-400" />
@@ -129,6 +131,32 @@ export function DashboardPage({ snapshot, recentSessions, onNavigate }: Dashboar
         </Card>
       </section>
 
+      {details ? (
+        <DashboardDetails details={details} recentSessions={recentSessions} onNavigate={onNavigate} />
+      ) : (
+        <Card>
+          <CardContent>
+            <CardTitle>Scan summary only</CardTitle>
+            <p className="mt-2 break-all font-mono text-xs text-slate-300 md:hidden">
+              {session.root_path}
+            </p>
+            <p className="mt-2 text-sm text-slate-400">
+              Detailed results are unavailable for simulated scan #{session.session_id}.
+              This simulation recorded totals only.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function DashboardDetails({
+  details, recentSessions, onNavigate,
+}: Omit<DashboardPageProps, "snapshot"> & { details: SessionSnapshotData }) {
+  const { categories, largestFiles, duplicates, recommendations } = details;
+  return (
+    <>
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <Card className="lg:col-span-6">
           <CardHeader>
@@ -314,6 +342,6 @@ export function DashboardPage({ snapshot, recentSessions, onNavigate }: Dashboar
           </CardContent>
         </Card>
       </section>
-    </div>
+    </>
   );
 }

@@ -6,6 +6,11 @@ import type {
   SessionSnapshotData,
 } from "@/types/storage";
 
+export interface SessionSnapshot {
+  session: ScanSessionSummary;
+  details: SessionSnapshotData | null;
+}
+
 export interface RunScanOptions {
   rootPath: string;
   simulateFailure?: boolean;
@@ -25,7 +30,7 @@ export interface StorageGuardianClient {
 
   getSampleDirectoryChoices(): Promise<SampleFolderOption[]>;
   listSessions(): Promise<ScanSessionSummary[]>;
-  getSessionSnapshot(sessionId: number): Promise<SessionSnapshotData>;
+  getSessionSnapshot(sessionId: number): Promise<SessionSnapshot | null>;
 
   runScan(options: RunScanOptions): Promise<ScanSessionSummary>;
   cancelActiveScan(): Promise<void>;
