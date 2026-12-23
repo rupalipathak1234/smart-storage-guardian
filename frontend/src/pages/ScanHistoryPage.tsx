@@ -45,10 +45,10 @@ export function ScanHistoryPage({
       <Card>
         <CardHeader>
           <div>
-            <CardTitle>Persisted Scan Sessions (Sample Snapshots)</CardTitle>
+            <CardTitle>Simulated Scan History</CardTitle>
             <p className="text-[11px] text-slate-400">
-              Completed snapshots can be loaded into Dashboard, Analytics, Duplicates, and
-              Recommendations.
+              Counts and sizes show discoveries up to the last progress update, including partial
+              results. This sample history is kept in memory only.
             </p>
           </div>
           <Badge tone="neutral">{sessions.length} records</Badge>
@@ -61,7 +61,7 @@ export function ScanHistoryPage({
                 <TableHeaderCell>Root Directory</TableHeaderCell>
                 <TableHeaderCell>Status</TableHeaderCell>
                 <TableHeaderCell>Files / Folders</TableHeaderCell>
-                <TableHeaderCell>Total Size</TableHeaderCell>
+                <TableHeaderCell>Observed Size</TableHeaderCell>
                 <TableHeaderCell>Duration</TableHeaderCell>
                 <TableHeaderCell>Started</TableHeaderCell>
                 <TableHeaderCell className="text-right">View</TableHeaderCell>

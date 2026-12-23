@@ -65,7 +65,7 @@ export class MockStorageGuardianClient implements StorageGuardianClient {
       { pct: 42, files: 7980, folders: 640, bytes: 78_200_000_000, sub: "VideoExports" },
       { pct: 68, files: 12910, folders: 1020, bytes: 129_400_000_000, sub: "Photos2024" },
       { pct: 89, files: 16400, folders: 1320, bytes: 168_900_000_000, sub: "Installers" },
-      { pct: 100, files: 18420, folders: 1485, bytes: 184_549_376_000, sub: "Finalizing SQLite" },
+      { pct: 100, files: 18420, folders: 1485, bytes: 184_549_376_000, sub: "Finalizing simulation" },
     ];
 
     const logs: string[] = [
@@ -73,11 +73,7 @@ export class MockStorageGuardianClient implements StorageGuardianClient {
       "[INFO] Reparse points / junctions policy: skip without following",
     ];
 
-    const emit = (update: ScanProgressUpdate) => {
-      options.onProgress({ ...update, logs: [...logs] });
-    };
-
-    emit({
+    let progress: ScanProgressUpdate = {
       state: "running",
       rootPath: trimmedRoot,
       percent: 5,
@@ -87,117 +83,84 @@ export class MockStorageGuardianClient implements StorageGuardianClient {
       currentPath: trimmedRoot,
       message: "Preparing simulated directory queue...",
       logs,
-    });
+    };
 
-    for (let i = 0; i < sampleSteps.length; i += 1) {
+    // Keep the last emitted counters local to this operation, independent of the timer index.
+    const emit = (update: ScanProgressUpdate) => {
+      progress = update;
+      options.onProgress({ ...progress, logs: [...logs] });
+    };
+
+    const finish = (status: "completed" | "cancelled" | "failed") => {
+      const id = this.nextSessionId();
+      const outcome = {
+        completed: {
+          message: `Completed simulated snapshot (#${id}).`,
+          log: `[INFO] Completed simulated scan session #${id}.`,
+          startOffsetMs: 2500, duration: 2.3, skipped: 14, errors: 2,
+        },
+        cancelled: {
+          message: "Simulated scan cancelled cleanly.",
+          log: "[WARN] Cancellation requested by user. Simulation stopped.",
+          startOffsetMs: 2000, duration: 1.8, skipped: 0, errors: 0,
+        },
+        failed: {
+          message: "Simulated PermissionError: Target subfolder is inaccessible.",
+          log: "[ERROR] Simulated PermissionError: Target subfolder is inaccessible.",
+          startOffsetMs: 1000, duration: 0.9, skipped: 0, errors: 1,
+        },
+      }[status];
+      const session: ScanSessionSummary = {
+        session_id: id,
+        root_path: trimmedRoot,
+        status,
+        started_at: new Date(Date.now() - outcome.startOffsetMs).toISOString(),
+        completed_at: new Date().toISOString(),
+        total_files: progress.filesScanned,
+        total_folders: progress.foldersScanned,
+        total_size_bytes: progress.bytesScanned,
+        skipped_symlinks: outcome.skipped,
+        error_count: outcome.errors,
+        duration_seconds: outcome.duration,
+        error_message: status === "failed" ? outcome.message : null,
+      };
+      this.sessions = [session, ...this.sessions];
+      logs.push(outcome.log);
+      emit({ ...progress, state: status, currentPath: null, message: outcome.message });
+      return session;
+    };
+
+    emit(progress);
+    for (const [i, step] of sampleSteps.entries()) {
       const outcome = await this.waitStep(420);
       if (outcome === "cancelled" || this.cancelRequested) {
-        logs.push("[WARN] Cancellation requested by user. Rolling back uncommitted batch.");
-        const cancelledSession: ScanSessionSummary = {
-          session_id: this.nextSessionId(),
-          root_path: trimmedRoot,
-          status: "cancelled",
-          started_at: new Date(Date.now() - 2000).toISOString(),
-          completed_at: new Date().toISOString(),
-          total_files: sampleSteps[Math.max(0, i - 1)].files,
-          total_folders: sampleSteps[Math.max(0, i - 1)].folders,
-          total_size_bytes: sampleSteps[Math.max(0, i - 1)].bytes,
-          skipped_symlinks: 4,
-          error_count: 0,
-          duration_seconds: 1.8,
-          error_message: null,
-        };
-        this.sessions = [cancelledSession, ...this.sessions];
-        emit({
-          state: "cancelled",
-          rootPath: trimmedRoot,
-          percent: sampleSteps[Math.max(0, i - 1)].pct,
-          filesScanned: cancelledSession.total_files,
-          foldersScanned: cancelledSession.total_folders,
-          bytesScanned: cancelledSession.total_size_bytes,
-          currentPath: null,
-          message: "Simulated scan cancelled cleanly.",
-          logs,
-        });
-        return cancelledSession;
+        return finish("cancelled");
       }
 
       if (options.simulateFailure && i === 1) {
-        const errMsg = "Simulated PermissionError: Target subfolder is inaccessible.";
-        logs.push(`[ERROR] ${errMsg}`);
-        const failedSession: ScanSessionSummary = {
-          session_id: this.nextSessionId(),
-          root_path: trimmedRoot,
-          status: "failed",
-          started_at: new Date(Date.now() - 1000).toISOString(),
-          completed_at: new Date().toISOString(),
-          total_files: 0,
-          total_folders: sampleSteps[0].folders,
-          total_size_bytes: 0,
-          skipped_symlinks: 0,
-          error_count: 1,
-          duration_seconds: 0.9,
-          error_message: errMsg,
-        };
-        this.sessions = [failedSession, ...this.sessions];
-        emit({
-          state: "failed",
-          rootPath: trimmedRoot,
-          percent: sampleSteps[0].pct,
-          filesScanned: sampleSteps[0].files,
-          foldersScanned: sampleSteps[0].folders,
-          bytesScanned: sampleSteps[0].bytes,
-          currentPath: `${trimmedRoot}\\${sampleSteps[1].sub}`,
-          message: errMsg,
-          logs,
-        });
-        return failedSession;
+        return finish("failed");
       }
 
-      const step = sampleSteps[i];
       const currentTarget = `${trimmedRoot}\\${step.sub}`;
-      logs.push(`[INFO] Sample batch ${i + 1}/5: ${step.files} files (${step.pct}%)`);
-      emit({
-        state: "running",
-        rootPath: trimmedRoot,
+      logs.push(`[INFO] Sample batch ${i + 1}/${sampleSteps.length}: ${step.files} files (${step.pct}%)`);
+      const update = {
+        ...progress,
         percent: step.pct,
         filesScanned: step.files,
         foldersScanned: step.folders,
         bytesScanned: step.bytes,
         currentPath: currentTarget,
         message: `Scanning simulated path ${currentTarget}...`,
-        logs,
-      });
+      };
+      if (step.pct === 100) {
+        // Publish the final counters and completed status in a single event.
+        progress = update;
+        break;
+      }
+      emit(update);
     }
 
-    const completedSession: ScanSessionSummary = {
-      session_id: this.nextSessionId(),
-      root_path: trimmedRoot,
-      status: "completed",
-      started_at: new Date(Date.now() - 2500).toISOString(),
-      completed_at: new Date().toISOString(),
-      total_files: 18420,
-      total_folders: 1485,
-      total_size_bytes: 184_549_376_000,
-      skipped_symlinks: 14,
-      error_count: 2,
-      duration_seconds: 2.3,
-      error_message: null,
-    };
-    this.sessions = [completedSession, ...this.sessions];
-    logs.push(`[INFO] Completed simulated scan session #${completedSession.session_id}.`);
-    emit({
-      state: "completed",
-      rootPath: trimmedRoot,
-      percent: 100,
-      filesScanned: completedSession.total_files,
-      foldersScanned: completedSession.total_folders,
-      bytesScanned: completedSession.total_size_bytes,
-      currentPath: null,
-      message: `Completed simulated snapshot (#${completedSession.session_id}).`,
-      logs,
-    });
-    return completedSession;
+    return finish("completed");
   }
 
   async cancelActiveScan(): Promise<void> {
@@ -230,6 +193,7 @@ export class MockStorageGuardianClient implements StorageGuardianClient {
     return new Promise((resolve) => {
       this.activeFinish = resolve;
       this.activeTimer = window.setTimeout(() => {
+        if (this.activeFinish !== resolve) return;
         this.activeTimer = null;
         this.activeFinish = null;
         resolve(this.cancelRequested ? "cancelled" : "done");
