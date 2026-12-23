@@ -157,8 +157,8 @@ function DashboardDetails({
   const { categories, largestFiles, duplicates, recommendations } = details;
   return (
     <>
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <Card className="lg:col-span-6">
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <Card className="xl:col-span-6">
           <CardHeader>
             <div>
               <CardTitle>Storage Categories (Sample Breakdown)</CardTitle>
@@ -192,7 +192,7 @@ function DashboardDetails({
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-6">
+        <Card className="xl:col-span-6">
           <CardHeader>
             <div>
               <CardTitle>Recommendations Summary (Review Only)</CardTitle>
@@ -259,8 +259,8 @@ function DashboardDetails({
         </Card>
       </section>
 
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <Card className="lg:col-span-7">
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <Card className="xl:col-span-7">
           <CardHeader>
             <CardTitle>Largest Files Preview (Sample)</CardTitle>
             <Button variant="ghost" size="sm" onClick={() => onNavigate("large-files")}>
@@ -282,7 +282,7 @@ function DashboardDetails({
                   <TableRow key={file.file_id}>
                     <TableCell>
                       <div className="font-medium text-slate-100">{file.name}</div>
-                      <div className="max-w-md truncate font-mono text-[11px] text-slate-400">
+                      <div className="min-w-44 max-w-md wrap-anywhere font-mono text-[11px] text-slate-400">
                         {file.path}
                       </div>
                     </TableCell>
@@ -299,7 +299,7 @@ function DashboardDetails({
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-5">
+        <Card className="xl:col-span-5">
           <CardHeader>
             <CardTitle>Recent Scan History (Sample)</CardTitle>
             <Button variant="ghost" size="sm" onClick={() => onNavigate("history")}>
@@ -320,7 +320,7 @@ function DashboardDetails({
                 {recentSessions.slice(0, 4).map((hist) => (
                   <TableRow key={hist.session_id}>
                     <TableCell>
-                      <div className="max-w-[200px] truncate font-mono text-[11px] text-slate-200">
+                      <div className="min-w-32 max-w-[200px] wrap-anywhere font-mono text-[11px] text-slate-200">
                         {hist.root_path}
                       </div>
                       <div className="text-[11px] text-slate-400">

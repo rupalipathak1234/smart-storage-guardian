@@ -70,7 +70,7 @@ export function RecommendationsPage({ snapshot }: RecommendationsPageProps) {
                 className="rounded-lg border border-[#242b38] bg-[#10141c] p-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="min-w-0 flex-auto basis-64 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone={PRIORITY_TONE[rec.priority]} className="uppercase">
                         {rec.priority} review priority
@@ -104,7 +104,7 @@ export function RecommendationsPage({ snapshot }: RecommendationsPageProps) {
                           Potential recovery: up to {formatBytes(rec.estimated_recoverable_bytes)}
                         </span>
                       ) : (
-                        <span className="text-slate-400">Potential recovery: N/A (None)</span>
+                        <span className="text-slate-400">Potential recovery: unavailable</span>
                       )}
                     </div>
                     <Button variant="secondary" size="sm" onClick={() => setSelected(rec)}>
@@ -161,7 +161,7 @@ export function RecommendationsPage({ snapshot }: RecommendationsPageProps) {
                 <div className="mt-0.5 font-mono text-slate-200">
                   {selected.estimated_recoverable_bytes !== null
                     ? formatBytes(selected.estimated_recoverable_bytes)
-                    : "None (depends on user review)"}
+                    : "Unavailable"}
                 </div>
               </div>
             </div>

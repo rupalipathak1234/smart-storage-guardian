@@ -48,7 +48,7 @@ export function Dialog({
     >
       <div
         className={cn(
-          "w-full rounded-lg border border-[#2c3442] bg-[#141821] shadow-2xl",
+          "flex max-h-full w-full flex-col overflow-y-auto rounded-lg wrap-anywhere border border-[#2c3442] bg-[#141821] shadow-2xl",
           maxWidthClass,
         )}
         onClick={(event) => event.stopPropagation()}
@@ -70,7 +70,7 @@ export function Dialog({
           </button>
         </div>
 
-        <div className="max-h-[70vh] overflow-y-auto px-5 py-4 text-sm text-slate-200">
+        <div className="min-h-0 max-h-[70vh] overflow-y-auto px-5 py-4 text-sm text-slate-200">
           {children}
         </div>
 

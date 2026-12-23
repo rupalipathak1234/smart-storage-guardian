@@ -3,7 +3,6 @@ import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { DemoBanner } from "@/components/ui/DemoBanner";
 import {
-  DataTableContainer,
   Table,
   TableBody,
   TableCell,
@@ -26,8 +25,8 @@ export function AnalyticsPage({ snapshot }: AnalyticsPageProps) {
     <div className="space-y-4">
       <DemoBanner />
 
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <Card className="lg:col-span-6">
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <Card className="xl:col-span-6">
           <CardHeader>
             <CardTitle>File Categories (Sample)</CardTitle>
             <Badge tone="neutral">{categories.length} classes</Badge>
@@ -68,7 +67,7 @@ export function AnalyticsPage({ snapshot }: AnalyticsPageProps) {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-6">
+        <Card className="xl:col-span-6">
           <CardHeader>
             <div>
               <CardTitle>File Age Distribution (Modified Time Only)</CardTitle>
@@ -124,36 +123,34 @@ export function AnalyticsPage({ snapshot }: AnalyticsPageProps) {
           <Badge tone="neutral">{formatBytes(session.total_size_bytes)} Root Total</Badge>
         </CardHeader>
         <CardContent className="p-0">
-          <DataTableContainer className="border-0">
-            <Table>
-              <TableHead>
-                <tr>
-                  <TableHeaderCell>Folder Path</TableHeaderCell>
-                  <TableHeaderCell>Depth</TableHeaderCell>
-                  <TableHeaderCell>Direct Files / Size</TableHeaderCell>
-                  <TableHeaderCell>Recursive Files / Subtree Size</TableHeaderCell>
-                </tr>
-              </TableHead>
-              <TableBody>
-                {folders.map((folder) => (
-                  <TableRow key={folder.folder_path}>
-                    <TableCell className="font-mono text-[11px] text-slate-200">
-                      {folder.folder_path}
-                    </TableCell>
-                    <TableCell className="font-mono text-slate-400">{folder.depth}</TableCell>
-                    <TableCell className="font-mono whitespace-nowrap">
-                      {formatNumber(folder.direct_file_count)} &middot;{" "}
-                      {formatBytes(folder.direct_size_bytes)}
-                    </TableCell>
-                    <TableCell className="font-mono whitespace-nowrap text-sky-300">
-                      {formatNumber(folder.recursive_file_count)} &middot;{" "}
-                      {formatBytes(folder.recursive_size_bytes)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </DataTableContainer>
+          <Table>
+            <TableHead>
+              <tr>
+                <TableHeaderCell>Folder Path</TableHeaderCell>
+                <TableHeaderCell>Depth</TableHeaderCell>
+                <TableHeaderCell>Direct Files / Size</TableHeaderCell>
+                <TableHeaderCell>Recursive Files / Subtree Size</TableHeaderCell>
+              </tr>
+            </TableHead>
+            <TableBody>
+              {folders.map((folder) => (
+                <TableRow key={folder.folder_path}>
+                  <TableCell className="font-mono text-[11px] text-slate-200">
+                    {folder.folder_path}
+                  </TableCell>
+                  <TableCell className="font-mono text-slate-400">{folder.depth}</TableCell>
+                  <TableCell className="font-mono whitespace-nowrap">
+                    {formatNumber(folder.direct_file_count)} &middot;{" "}
+                    {formatBytes(folder.direct_size_bytes)}
+                  </TableCell>
+                  <TableCell className="font-mono whitespace-nowrap text-sky-300">
+                    {formatNumber(folder.recursive_file_count)} &middot;{" "}
+                    {formatBytes(folder.recursive_size_bytes)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
 

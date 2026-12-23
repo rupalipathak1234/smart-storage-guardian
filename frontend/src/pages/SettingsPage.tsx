@@ -36,8 +36,8 @@ export function SettingsPage({ client }: SettingsPageProps) {
     <div className="space-y-4">
       <DemoBanner />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <Card className="lg:col-span-7">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <Card className="xl:col-span-7">
           <CardHeader>
             <div>
               <CardTitle>Recommendation &amp; Analysis Thresholds</CardTitle>
@@ -146,7 +146,7 @@ export function SettingsPage({ client }: SettingsPageProps) {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-5">
+        <Card className="xl:col-span-5">
           <CardHeader>
             <CardTitle>Desktop Runtime &amp; Privacy Boundaries</CardTitle>
           </CardHeader>

@@ -11,7 +11,11 @@ export function DataTableContainer({ className, ...props }: HTMLAttributes<HTMLD
 }
 
 export function Table({ className, ...props }: TableHTMLAttributes<HTMLTableElement>) {
-  return <table className={cn("w-full border-collapse text-left text-xs", className)} {...props} />;
+  return (
+    <DataTableContainer className="max-w-full border-0" tabIndex={0}>
+      <table className={cn("w-full border-collapse text-left text-xs wrap-normal", className)} {...props} />
+    </DataTableContainer>
+  );
 }
 
 export function TableHead({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) {

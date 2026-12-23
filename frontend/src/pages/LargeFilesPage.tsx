@@ -110,7 +110,7 @@ export function LargeFilesPage({ snapshot }: LargeFilesPageProps) {
                     <TableRow key={file.file_id}>
                       <TableCell>
                         <div className="font-medium text-slate-100">{file.name}</div>
-                        <div className="max-w-lg truncate font-mono text-[11px] text-slate-400">
+                        <div className="min-w-52 max-w-lg wrap-anywhere font-mono text-[11px] text-slate-400">
                           {file.path}
                         </div>
                       </TableCell>

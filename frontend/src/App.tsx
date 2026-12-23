@@ -84,7 +84,7 @@ export function App() {
           onNavigateToScan={() => setActivePage("scan")}
         />
 
-        <main className="flex-1 overflow-y-auto p-5">
+        <main className="min-w-0 flex-1 overflow-y-auto p-5 wrap-anywhere">
           <div className="mx-auto max-w-7xl">
             {(needsDetails && !snapshot) || (activePage === "dashboard" && !loaded) ? (
               <DemoBanner
